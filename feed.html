@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -293,3 +294,300 @@
 </script>
 </body>
 </html>
+=======
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Community Feed - BreatheEasy NCR</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="/favicon/eco.png" rel="icon" type="image/png">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+
+<style>
+  body { font-family: 'Nunito', sans-serif; background-color: transparent; color: #ffffff; margin: 0; min-height: 100vh; }
+  
+  /* --- Animated Ambient Background --- */
+  .bg-canvas { position: fixed; inset: 0; z-index: -1; background-color: #050505; overflow: hidden; }
+  @keyframes blob {
+    0% { transform: translate(0px, 0px) scale(1); }
+    33% { transform: translate(40px, -60px) scale(1.1); }
+    66% { transform: translate(-30px, 30px) scale(0.9); }
+    100% { transform: translate(0px, 0px) scale(1); }
+  }
+  .animate-blob { animation: blob 15s infinite alternate ease-in-out; }
+  .animation-delay-2000 { animation-delay: 2s; }
+  .animation-delay-4000 { animation-delay: 4s; }
+
+  .glass-panel { 
+    background: rgba(22, 22, 28, 0.65); border: 1px solid rgba(255,255,255,0.1); 
+    border-radius: 1.5rem; backdrop-filter: blur(24px);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .glass-panel:hover { transform: translateY(-4px); box-shadow: 0 25px 50px rgba(0,0,0,0.6); border-color: rgba(255,255,255,0.2); }
+  
+  /* Custom scrollbars */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+  
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* Animations */
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .animate-slide-up { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  
+  .filter-btn.active {
+    background: #ef4444; color: #fff; border-color: #ef4444;
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+  }
+
+  .vote-btn.voted {
+    color: #22c55e; background: rgba(34, 197, 94, 0.15); border-color: rgba(34, 197, 94, 0.4);
+    box-shadow: 0 0 15px rgba(34,197,94,0.2);
+  }
+</style>
+</head>
+<body class="flex flex-col items-center pb-20">
+
+  <div class="bg-canvas">
+    <div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-indigo-900/30 rounded-full blur-[120px] animate-blob"></div>
+    <div class="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] bg-emerald-900/20 rounded-full blur-[150px] animate-blob animation-delay-2000"></div>
+    <div class="absolute top-[30%] left-[50%] w-[40%] h-[40%] bg-fuchsia-900/20 rounded-full blur-[120px] animate-blob animation-delay-4000"></div>
+    <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-30 mix-blend-overlay"></div>
+  </div>
+
+  <header class="w-full z-50 bg-black/40 backdrop-blur-xl border-b border-white/5 py-4 px-6 sticky top-0">
+    <div class="max-w-4xl mx-auto flex justify-between items-center">
+      <a href="/" class="bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white text-[11px] uppercase tracking-widest font-black px-4 py-2.5 rounded-full transition-all flex items-center gap-2">
+        ← Dashboard
+      </a>
+      <a href="/" class="text-xl font-black tracking-tight text-white flex items-center gap-2 absolute left-1/2 -translate-x-1/2 hidden md:flex drop-shadow-md">
+        Breathe<span class="text-red-500">Easy</span> Feed
+      </a>
+      <a href="/post" class="text-[11px] font-black text-white hover:text-red-100 transition-colors uppercase tracking-widest bg-gradient-to-r from-red-600 to-red-800 px-5 py-2.5 rounded-full shadow-[0_0_20px_rgba(239,68,68,0.4)] border border-red-500/50 hover:scale-105 transform duration-200">
+        + New Report
+      </a>
+    </div>
+  </header>
+
+  <div class="max-w-3xl w-full px-4 mt-8 flex-1 relative z-10">
+    
+    <div class="flex flex-col md:flex-row justify-between items-end mb-6 gap-4 animate-[slideUp_0.4s_ease-out]">
+      <div>
+        <h1 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400 tracking-tight drop-shadow-sm">Live Civic Reports</h1>
+        <p class="text-gray-300 font-semibold text-sm mt-1 drop-shadow-md">Crowdsourced pollution tracking for Delhi NCR.</p>
+      </div>
+      <div class="flex items-center gap-3 bg-black/40 border border-white/10 px-4 py-2 rounded-xl backdrop-blur-md shadow-inner">
+        <div class="w-3 h-3 bg-red-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.8)]"></div>
+        <span class="text-xs font-bold text-gray-300 uppercase tracking-widest"><span id="active-count" class="text-white text-sm">0</span> Active Alerts</span>
+      </div>
+    </div>
+
+    <div class="flex gap-3 overflow-x-auto no-scrollbar py-2 mb-8 border-b border-white/10 pb-6 animate-[slideUp_0.5s_ease-out]" id="filter-container">
+      <button onclick="filterFeed('All', this)" class="filter-btn active whitespace-nowrap bg-black/50 border border-white/10 rounded-full px-5 py-2 text-xs font-bold text-gray-300 hover:bg-white/10 transition-all backdrop-blur-sm">All Reports</button>
+      <button onclick="filterFeed('Burning Waste', this)" class="filter-btn whitespace-nowrap bg-black/50 border border-white/10 rounded-full px-5 py-2 text-xs font-bold text-gray-300 hover:bg-white/10 transition-all backdrop-blur-sm">🔥 Burning Waste</button>
+      <button onclick="filterFeed('Industrial', this)" class="filter-btn whitespace-nowrap bg-black/50 border border-white/10 rounded-full px-5 py-2 text-xs font-bold text-gray-300 hover:bg-white/10 transition-all backdrop-blur-sm">🏭 Industrial</button>
+      <button onclick="filterFeed('Vehicle Exhaust', this)" class="filter-btn whitespace-nowrap bg-black/50 border border-white/10 rounded-full px-5 py-2 text-xs font-bold text-gray-300 hover:bg-white/10 transition-all backdrop-blur-sm">🚗 Vehicle Exhaust</button>
+      <button onclick="filterFeed('Construction Dust', this)" class="filter-btn whitespace-nowrap bg-black/50 border border-white/10 rounded-full px-5 py-2 text-xs font-bold text-gray-300 hover:bg-white/10 transition-all backdrop-blur-sm">🏗️ Construction Dust</button>
+    </div>
+
+    <div id="feed-container" class="space-y-8">
+      <div class="glass-panel p-4 animate-pulse">
+        <div class="w-full h-64 bg-white/5 rounded-xl mb-4"></div>
+        <div class="h-4 bg-white/5 rounded w-1/4 mb-4"></div>
+        <div class="h-4 bg-white/5 rounded w-3/4 mb-2"></div>
+        <div class="h-4 bg-white/5 rounded w-1/2"></div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  let allReports = [];
+
+  // --- Utilities ---
+  function timeSince(date) {
+    const seconds = Math.floor((new Date() - date) / 1000);
+    let interval = seconds / 31536000;
+    if (interval > 1) return Math.floor(interval) + " years ago";
+    interval = seconds / 2592000;
+    if (interval > 1) return Math.floor(interval) + " months ago";
+    interval = seconds / 86400;
+    if (interval > 1) return Math.floor(interval) + " days ago";
+    interval = seconds / 3600;
+    if (interval > 1) return Math.floor(interval) + " hours ago";
+    interval = seconds / 60;
+    if (interval > 1) return Math.floor(interval) + " mins ago";
+    return "Just now";
+  }
+
+  // Parse category out of the description
+  function parseComplaint(rawDesc) {
+    const regex = /^\[(.*?)\]\s*(.*)$/s; 
+    const match = rawDesc.match(regex);
+    if (match) {
+      return { category: match[1], text: match[2] };
+    }
+    return { category: 'Other', text: rawDesc };
+  }
+
+  // Generate mock votes based on time elapsed
+  function generateMockVotes(timestamp) {
+    const hoursOld = (new Date() - new Date(timestamp)) / 3600000;
+    return Math.floor(Math.random() * (hoursOld * 5)) + 2; 
+  }
+
+  // --- Core Feed Logic ---
+  async function loadFeed() {
+    try {
+      const res = await fetch('/api/complaints');
+      allReports = await res.json();
+      
+      document.getElementById('active-count').innerText = allReports.length;
+      renderFeed(allReports);
+
+    } catch(err) {
+      console.error(err);
+      document.getElementById('feed-container').innerHTML = `
+        <div class="bg-red-500/10 border border-red-500/30 p-8 rounded-3xl text-center backdrop-blur-md shadow-lg">
+          <div class="text-4xl mb-4">⚠️</div>
+          <p class="text-red-300 font-bold">Error connecting to server.</p>
+          <button onclick="loadFeed()" class="mt-6 bg-red-600 hover:bg-red-500 px-6 py-2.5 rounded-xl text-white font-black text-sm uppercase tracking-wider transition-colors shadow-lg">Retry Connection</button>
+        </div>`;
+    }
+  }
+
+  function filterFeed(categoryStr, btnElement) {
+    document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+    btnElement.classList.add('active');
+
+    if (categoryStr === 'All') {
+      renderFeed(allReports);
+      return;
+    }
+
+    const filtered = allReports.filter(report => report.description.includes(categoryStr));
+    renderFeed(filtered);
+  }
+
+  function renderFeed(data) {
+    const container = document.getElementById('feed-container');
+    container.innerHTML = ''; 
+
+    if(data.length === 0) {
+      container.innerHTML = `
+        <div class="text-center py-20 bg-black/20 border border-white/5 rounded-3xl backdrop-blur-sm">
+          <div class="text-6xl mb-4 opacity-50 drop-shadow-md">🍃</div>
+          <p class="text-gray-300 font-black text-xl">No reports found in this category.</p>
+          <p class="text-gray-500 font-semibold text-sm mt-2 uppercase tracking-widest">The air is clear here!</p>
+        </div>`;
+      return;
+    }
+
+    // THIS IS THE ONLY data.forEach LOOP (The duplicate was removed)
+    data.forEach((post, index) => {
+      const parsed = parseComplaint(post.description);
+      const timeAgo = timeSince(new Date(post.timestamp));
+      
+      // Fixed real Google Maps routing link
+      const gmapsLink = `https://www.google.com/maps/search/?api=1&query=${post.lat},${post.lng}`;
+      
+      const startingVotes = generateMockVotes(post.timestamp);
+      
+      const hoursOld = (new Date() - new Date(post.timestamp)) / 3600000;
+      
+      // --- REAL STATUS LOGIC FROM DATABASE ---
+      let statusBadge = '';
+      if (post.status === 'verified') {
+        statusBadge = `<span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 text-[10px] font-black uppercase px-3 py-1.5 rounded-lg shadow-[0_0_15px_rgba(16,185,129,0.4)] backdrop-blur-md flex items-center gap-1 w-fit"><span class="text-sm">✅</span> Verified Official</span>`;
+      } else if (post.status === 'rejected') {
+        statusBadge = `<span class="bg-gray-800/60 text-gray-400 border border-gray-500/30 text-[10px] font-black uppercase px-3 py-1.5 rounded-lg shadow-lg backdrop-blur-md w-fit">❌ Dismissed</span>`;
+      } else {
+        statusBadge = `<span class="bg-red-500/20 text-red-400 border border-red-500/50 text-[10px] font-black uppercase px-3 py-1.5 rounded-lg shadow-[0_0_15px_rgba(239,68,68,0.4)] backdrop-blur-md w-fit">Pending Review</span>`;
+      }
+
+      // Add a green glowing border to the whole card if it's verified
+      const cardStyle = post.status === 'verified' 
+        ? 'ring-1 ring-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.1)]' 
+        : '';
+
+      const card = `
+        <div class="glass-panel overflow-hidden group animate-slide-up ${cardStyle}" style="animation-delay: ${index * 0.1}s; opacity: 0;">
+          
+          <div class="relative h-72 md:h-80 w-full overflow-hidden bg-black">
+            <img src="${post.imageUrl}" alt="Violation Evidence" class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110 opacity-90 group-hover:opacity-100">
+            <div class="absolute inset-0 bg-gradient-to-t from-[#16161c] via-transparent to-black/50"></div>
+            
+            <div class="absolute top-5 left-5 bg-black/70 backdrop-blur-xl border border-white/20 text-white text-xs font-bold px-4 py-2 rounded-full shadow-xl">
+              ${parsed.category}
+            </div>
+            
+            <div class="absolute bottom-5 left-6">
+              ${statusBadge}
+            </div>
+          </div>
+
+          <div class="p-6 md:p-8 bg-gradient-to-b from-[#16161c] to-[#121212]">
+            <div class="flex justify-between items-center mb-4">
+              <span class="text-xs text-gray-400 font-bold uppercase tracking-widest flex items-center gap-2">🕒 ${timeAgo}</span>
+            </div>
+            
+            <p class="text-gray-200 text-sm md:text-base font-semibold mb-8 leading-relaxed drop-shadow-sm">${parsed.text}</p>
+            
+            <div class="flex flex-wrap gap-3 border-t border-white/5 pt-5">
+              
+              <button onclick="handleVote(this, ${startingVotes})" class="vote-btn flex-1 md:flex-none flex justify-center items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-gray-300 px-5 py-3 rounded-xl transition-all">
+                <span class="text-lg leading-none">⬆️</span> <span class="vote-count">${startingVotes}</span> Verify
+              </button>
+              
+              <a href="${gmapsLink}" target="_blank" class="flex-1 md:flex-none flex justify-center items-center gap-2 bg-indigo-600/20 hover:bg-indigo-600/40 border border-indigo-500/30 text-indigo-300 text-xs font-bold px-5 py-3 rounded-xl transition-all shadow-inner">
+                📍 Map View
+              </a>
+
+              <button onclick="sharePost(this)" class="flex-none flex justify-center items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-gray-300 px-5 py-3 rounded-xl transition-all md:ml-auto">
+                🔗 Share
+              </button>
+
+            </div>
+          </div>
+        </div>
+      `;
+      container.innerHTML += card;
+    });
+  }
+
+  // --- Interactions ---
+  function handleVote(btn, currentVotes) {
+    if(btn.classList.contains('voted')) {
+      btn.classList.remove('voted');
+      btn.querySelector('.vote-count').innerText = currentVotes;
+      btn.innerHTML = btn.innerHTML.replace('Verified', 'Verify');
+    } else {
+      btn.classList.add('voted');
+      btn.querySelector('.vote-count').innerText = currentVotes + 1;
+      btn.innerHTML = btn.innerHTML.replace('Verify', 'Verified');
+    }
+  }
+
+  function sharePost(btn) {
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '✅ Copied!';
+    btn.classList.replace('text-gray-300', 'text-emerald-400');
+    navigator.clipboard.writeText("Check out this local environmental report on BreatheEasy NCR: " + window.location.href);
+    setTimeout(() => {
+      btn.innerHTML = originalText;
+      btn.classList.replace('text-emerald-400', 'text-gray-300');
+    }, 2000);
+  }
+
+  window.onload = loadFeed;
+</script>
+</body>
+</html>
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d

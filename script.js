@@ -1,10 +1,20 @@
+<<<<<<< HEAD
 require("dotenv").config();  // loads .env file into process.env
+=======
+require("dotenv").config();  
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 const express    = require("express");
 const https      = require("https");
 const path       = require("path");
 const { execFile }   = require("child_process");
+<<<<<<< HEAD
 const { MongoClient, ObjectId } = require("mongodb");
 const multer     = require("multer");
+=======
+const { MongoClient, ObjectId } = require("mongodb"); // Clean, single import
+const multer     = require("multer");
+const fs         = require("fs");
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 
 const app  = express();
 const PORT = 5000;
@@ -12,15 +22,39 @@ const host = "0.0.0.0";
 
 const API_KEY = process.env.OPENWEATHER_KEY;
 
+<<<<<<< HEAD
 // ─── Middleware ───────────────────────────────────────────────────────────────
 app.use(express.json()); // Needed to parse JSON for the admin PATCH requests
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'))); // Serve uploaded images
 const upload = multer({ dest: "uploads/" }); // Temporarily store images in local folder
+=======
+// REQUIRED: Allows Express to read the JSON sent from your Admin Panel
+app.use(express.json()); 
+
+// ─── Multer Setup for Image Uploads ───────────────────────────────────────────
+const uploadDir = path.join(__dirname, "uploads");
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir);
+}
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, 'uploads/');
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, 'breatheeasy-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+const upload = multer({ storage: storage });
+
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 
 // ─── MongoDB Config ───────────────────────────────────────────────────────────
 const MONGO_URI  = process.env.MONGO_URI;
 const DB_NAME    = process.env.DB_NAME    || "aqi_delhi";
 const COLLECTION = "readings";
+<<<<<<< HEAD
 
 const TTL_HOURS  = parseInt(process.env.TTL_HOURS) || 6;
 
@@ -28,6 +62,13 @@ const TTL_HOURS  = parseInt(process.env.TTL_HOURS) || 6;
 let db;         
 let readings;   
 let complaints; // Handle for community reports
+=======
+const TTL_HOURS  = parseInt(process.env.TTL_HOURS) || 6;
+
+let db;         
+let readings;   
+let complaintsCollection; // New collection for community reports
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 
 async function connectMongo() {
   const client = new MongoClient(MONGO_URI, {
@@ -38,9 +79,15 @@ async function connectMongo() {
   });
 
   await client.connect();
+<<<<<<< HEAD
   db         = client.db(DB_NAME);
   readings   = db.collection(COLLECTION);
   complaints = db.collection("complaints");
+=======
+  db       = client.db(DB_NAME);
+  readings = db.collection(COLLECTION);
+  complaintsCollection = db.collection("complaints");
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 
   const desiredTTL = TTL_HOURS * 3600;
   try {
@@ -51,9 +98,13 @@ async function connectMongo() {
       console.log(`♻️  TTL changed (${ttlIndex.expireAfterSeconds}s → ${desiredTTL}s) — dropping old index...`);
       await readings.dropIndex("ttl_auto_delete");
     }
+<<<<<<< HEAD
   } catch (e) {
     // Index might not exist yet
   }
+=======
+  } catch (e) {}
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 
   await readings.createIndex(
     { createdAt: 1 },
@@ -100,13 +151,18 @@ async function getRecentReadings(stationName, limitN = 288) {
       .sort({ createdAt: -1 })
       .limit(limitN)
       .toArray()
+<<<<<<< HEAD
       .then(docs => docs.reverse());
+=======
+      .then(docs => docs.reverse()); 
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
   } catch (e) {
     console.error("[MongoDB] Query failed:", e.message);
     return [];
   }
 }
 
+<<<<<<< HEAD
 async function getLastReading(stationName) {
   if (!readings) return null;
   try {
@@ -120,6 +176,11 @@ async function getLastReading(stationName) {
 // ─── AQI Calculation ──────────────────────────────────────────────────────────
 function calcAQI_PM25(pm) {
   if (pm <= 12)    return linear(pm, 0,     12,    0,   50);
+=======
+// ─── AQI Calculation ──────────────────────────────────────────────────────────
+function calcAQI_PM25(pm) {
+  if (pm <= 12)    return linear(pm, 0,      12,    0,   50);
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
   if (pm <= 35.4)  return linear(pm, 12.1,  35.4,  51,  100);
   if (pm <= 55.4)  return linear(pm, 35.5,  55.4,  101, 150);
   if (pm <= 150.4) return linear(pm, 55.5,  150.4, 151, 200);
@@ -142,7 +203,11 @@ function linear(C, Clow, Chigh, Ilow, Ihigh) {
 function runRFModel(features) {
   return new Promise((resolve) => {
     execFile(
+<<<<<<< HEAD
       "python3",
+=======
+      "python",
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
       [path.join(__dirname, "predict.py"), JSON.stringify(features)],
       { timeout: 10000 },
       (err, stdout, stderr) => {
@@ -290,7 +355,11 @@ async function generateRouteAdvice(stations) {
   return { advice, routes };
 }
 
+<<<<<<< HEAD
 // ─── Station Config ──────────────────────────────────────────────────────────
+=======
+// ─── Station Config — Full Delhi-NCR ─────────────────────────────────────────
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 const areas = [
   { name: "Connaught Place",  lat: 28.6328, lon: 77.2197 },
   { name: "Karol Bagh",       lat: 28.6465, lon: 77.2075 },
@@ -322,7 +391,10 @@ const areas = [
   { name: "Sonipat",          lat: 28.9931, lon: 77.0151 },
 ];
 
+<<<<<<< HEAD
 // ─── Fetch weather features ───────────────────────────────────────────────────
+=======
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 function fetchWeatherFeatures(lat, lon) {
   return new Promise((resolve) => {
     const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}`;
@@ -339,7 +411,10 @@ function fetchWeatherFeatures(lat, lon) {
   });
 }
 
+<<<<<<< HEAD
 // ─── Fetch one station AQI ───────────────────────────────────────────────────
+=======
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 async function fetchAreaAQI(area) {
   try {
     const airData = await new Promise((resolve, reject) => {
@@ -421,6 +496,7 @@ async function fetchAreaAQI(area) {
   }
 }
 
+<<<<<<< HEAD
 // ─── Static + Logging Middleware ─────────────────────────────────────────────
 app.use((req, res, next) => {
   console.log(req.method, req.url + "\t" + req.ip);
@@ -429,12 +505,18 @@ app.use((req, res, next) => {
 
 // ─── API Routes ─────────────────────────────────────────────────────────────
 
+=======
+// ─── API: Live AQI + Predictions ─────────────────────────────────────────────
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 app.get("/api/aqi", async (req, res) => {
   try {
     const raw = (await Promise.all(areas.map(fetchAreaAQI))).filter(Boolean);
 
     if (raw.length === 0) {
+<<<<<<< HEAD
       console.error("[/api/aqi] No stations returned from OpenWeather");
+=======
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
       return res.json({ city: "Delhi NCR", stations: [], advice: [], routes: [] });
     }
 
@@ -446,9 +528,13 @@ app.get("/api/aqi", async (req, res) => {
         ]).toArray();
         counts.forEach(c => { countMap[c._id] = c.count; });
       }
+<<<<<<< HEAD
     } catch(e) {
       console.warn("[/api/aqi] Count aggregation failed:", e.message);
     }
+=======
+    } catch(e) {}
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 
     const stations = await Promise.all(raw.map(async s => {
       const pred3  = await predictAQI(s.location, 3);
@@ -462,12 +548,18 @@ app.get("/api/aqi", async (req, res) => {
     }));
 
     const { advice, routes } = await generateRouteAdvice(stations);
+<<<<<<< HEAD
 
     console.log(`[/api/aqi] OK — ${stations.length} stations, ${routes.length} routes, advice: ${advice.length}`);
     res.json({ city: "Delhi NCR", stations, advice, routes });
 
   } catch (err) {
     console.error("[/api/aqi] Fatal error:", err);
+=======
+    res.json({ city: "Delhi NCR", stations, advice, routes });
+
+  } catch (err) {
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
     res.json({ city: "Delhi NCR", stations: [], advice: [], routes: [] });
   }
 });
@@ -490,8 +582,13 @@ app.get("/api/chart-history", async (req, res) => {
       const sampled = history.filter((_, i) => i % step === 0).slice(-points);
 
       return {
+<<<<<<< HEAD
         station:  area.name,   
         location: area.name,   
+=======
+        station:  area.name,
+        location: area.name,
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
         readings: sampled.map(r => ({
           ts:  r.createdAt.toISOString(),
           aqi: r.aqi
@@ -501,7 +598,10 @@ app.get("/api/chart-history", async (req, res) => {
 
     res.json({ stations: result });
   } catch (err) {
+<<<<<<< HEAD
     console.error("[chart-history]", err.message);
+=======
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
     res.json({ stations: [] });
   }
 });
@@ -588,9 +688,13 @@ app.get("/api/route", async (req, res) => {
       ]).toArray();
       latest.forEach(r => { aqiMap[r._id] = r.aqi; });
     }
+<<<<<<< HEAD
   } catch(e) {
     console.warn("[/api/route] AQI snapshot failed:", e.message);
   }
+=======
+  } catch(e) {}
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 
   const snap = areas.map(a => ({
     location:     a.name,
@@ -619,7 +723,11 @@ app.get("/api/route", async (req, res) => {
     const stopAQIs  = directions.map(d => d.aqi);
     const maxAQI    = Math.max(...stopAQIs);
     const avgAQI    = Math.round(stopAQIs.reduce((a,b)=>a+b,0) / stopAQIs.length);
+<<<<<<< HEAD
     const estMins   = Math.round(totalKm / 30 * 60);
+=======
+    const estMins   = Math.round(totalKm / 30 * 60); 
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 
     return {
       type,
@@ -649,6 +757,7 @@ app.get("/api/route", async (req, res) => {
   });
 });
 
+<<<<<<< HEAD
 app.get("/api/debug", async (req, res) => {
   try {
     const dbConnected = !!readings;
@@ -800,6 +909,92 @@ app.get("/feed", (req, res) => res.sendFile(path.join(__dirname, "./feed.html"))
 app.get("/post", (req, res) => res.sendFile(path.join(__dirname, "./post.html")));
 app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "./admin.html")));
 
+=======
+// ─── Static Routing + Image Serving ──────────────────────────────────────────
+app.use((req, res, next) => {
+  console.log(req.method, req.url);
+  next();
+});
+
+// Serve uploaded images for the feed
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+app.get("/", (req, res) => { res.sendFile(path.join(__dirname, "./server.html")); });
+app.get("/routes", (req, res) => { res.sendFile(path.join(__dirname, "./routes.html")); });
+app.get("/CO2emissions", (req, res) => { res.sendFile(path.join(__dirname, "./emissions.html")); });
+
+// Serve the community reporting pages
+app.get("/post", (req, res) => { res.sendFile(path.join(__dirname, "./post.html")); });
+app.get("/feed", (req, res) => { res.sendFile(path.join(__dirname, "./feed.html")); });
+app.get("/admin", (req, res) => { res.sendFile(path.join(__dirname, "./admin.html")); });
+
+// ─── Community Reporting API ──────────────────────────────────────────────
+
+// POST a new complaint
+app.post('/api/complaints', upload.single('image'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: "Image file is required" });
+    }
+
+    const newComplaint = {
+      description: req.body.description,
+      lat: parseFloat(req.body.lat),
+      lng: parseFloat(req.body.lng),
+      imageUrl: '/uploads/' + req.file.filename,
+      timestamp: new Date(),
+      status: 'pending' // Default status for new reports
+    };
+
+    if (complaintsCollection) {
+      await complaintsCollection.insertOne(newComplaint);
+    } else {
+      console.warn("MongoDB not connected, skipping DB write for complaint.");
+    }
+    
+    res.status(201).json({ success: true, complaint: newComplaint });
+  } catch (err) {
+    console.error("Complaint Upload Error:", err);
+    res.status(500).json({ error: "Failed to process report" });
+  }
+});
+
+// PATCH route to update status (Admin only)
+app.patch('/api/complaints/:id/status', async (req, res) => {
+  try {
+    if (!complaintsCollection) return res.status(500).json({ error: "DB not connected" });
+    
+    const { status } = req.body; 
+    await complaintsCollection.updateOne(
+      { _id: new ObjectId(req.params.id) },
+      { $set: { status: status } }
+    );
+    
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Status Update Error:", err);
+    res.status(500).json({ error: "Failed to update status" });
+  }
+});
+
+// GET the live feed of complaints
+app.get('/api/complaints', async (req, res) => {
+  try {
+    if (!complaintsCollection) return res.json([]);
+    
+    const recentComplaints = await complaintsCollection
+      .find({})
+      .sort({ timestamp: -1 })
+      .limit(50)
+      .toArray();
+      
+    res.json(recentComplaints);
+  } catch (err) {
+    console.error("Feed Fetch Error:", err);
+    res.status(500).json({ error: "Failed to load feed" });
+  }
+});
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 
 // ─── Boot: connect MongoDB first, then start server ──────────────────────────
 connectMongo()
@@ -807,20 +1002,29 @@ connectMongo()
     app.listen(PORT, host, () => {
       console.log(`
   ┌──────────────────────────────────────────────────┐
+<<<<<<< HEAD
   │  Delhi NCR AQI Server on port ${PORT}               │
   │                                                  │
   │  MongoDB:   ${MONGO_URI.substring(0, 35).padEnd(35)} │
   │  TTL:       Auto-delete after ${TTL_HOURS}h               │
   │  DB Status: GET /api/db-status                   │
   │  RF Model:  GET /api/model-test                  │
+=======
+  │  Delhi NCR AQI Server on port ${PORT}                │
+  │  MongoDB:   ${MONGO_URI.substring(0, 35).padEnd(35)} │
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
   └──────────────────────────────────────────────────┘
       `);
     });
   })
   .catch(err => {
+<<<<<<< HEAD
     // MongoDB unreachable — start anyway, DB writes silently skipped
     console.error(`⚠️  MongoDB connection failed: ${err.message}`);
     console.error("   Server starting without persistence. Set MONGO_URI env variable.");
+=======
+    console.error(`⚠️  MongoDB connection failed: ${err.message}`);
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
     app.listen(PORT, host, () => {
       console.log(`Server running on port ${PORT} (no MongoDB)`);
     });

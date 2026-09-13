@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -581,4 +582,589 @@
   window.onload = init;
 </script>
 </body>
+=======
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BreatheEasy – Sustainability & Savings</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="/favicon/eco.png" rel="icon" type="image/png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+
+<style>
+  body { font-family: 'Nunito', sans-serif; background-color: #000; color: #ffffff; margin: 0; overflow-x: hidden; }
+  
+  /* Full-Screen Background Map */
+  #bg-map {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    z-index: 0;
+  }
+  
+  /* Foreground Overlay */
+  .content-wrapper {
+    position: relative;
+    z-index: 10;
+    min-height: 100vh;
+    background: linear-gradient(180deg, rgba(10,10,14,0.2) 0%, rgba(10,10,14,0.85) 100%);
+  }
+
+  /* Sleek Glass Panels */
+  .glass-panel { 
+    background: rgba(28, 28, 36, 0.7); 
+    border: 1px solid rgba(255,255,255,0.1); 
+    border-radius: 1.5rem; 
+    backdrop-filter: blur(16px);
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+  }
+  .glass-panel:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+    border-color: rgba(255,255,255,0.2);
+  }
+  .inner-panel { background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.08); }
+  
+  select, input[type="text"], input[type="number"] {
+    width: 100%; padding: 12px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 0.75rem; color: #fff; font-family: 'Nunito', sans-serif; font-weight: 700;
+    outline: none; transition: all 0.2s;
+  }
+  select:focus, input:focus { border-color: #6366f1; box-shadow: 0 0 15px rgba(99, 102, 241, 0.3); }
+
+  /* Map Tile Overrides */
+  .leaflet-container { background: #000 !important; font-family: 'Nunito', sans-serif; }
+
+  /* Custom Slider Styling */
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; width: 100%;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    background: rgba(255, 255, 255, 0.2); height: 6px; border-radius: 4px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    margin-top: -5px; background: #f97316; border-radius: 50%; height: 16px; width: 16px;
+    box-shadow: 0 0 10px rgba(249, 115, 22, 0.8); transition: transform 0.1s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  /* Smooth Animations */
+  @keyframes fadeSlideUp {
+    0% { opacity: 0; transform: translateY(30px) scale(0.98); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .animate-slide-up { animation: fadeSlideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+  .delay-100 { animation-delay: 100ms; }
+  .delay-200 { animation-delay: 200ms; }
+  .delay-300 { animation-delay: 300ms; }
+  .delay-400 { animation-delay: 400ms; }
+
+  /* Chat Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<div id="bg-map"></div>
+
+<div class="fixed bottom-6 right-6 z-50 glass-panel px-5 py-4 flex flex-col items-center gap-3 animate-slide-up delay-400 w-40">
+  <label class="text-[10px] font-black text-gray-300 uppercase tracking-widest text-center flex items-center gap-2">
+    <span>🔥</span> Heatmap Layer
+  </label>
+  <input type="range" id="heatmap-slider" min="0" max="100" value="80" oninput="updateHeatmapOpacity(this.value)">
+</div>
+
+<div id="impact-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[100] hidden flex items-center justify-center opacity-0 transition-opacity duration-300">
+  <div class="glass-panel w-[90%] max-w-md p-8 relative transform scale-95 transition-transform duration-300" id="impact-modal-content">
+    <button onclick="closeImpactModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-3xl font-light">&times;</button>
+    <div class="text-6xl text-center mb-4 drop-shadow-2xl">🏛️</div>
+    <h3 class="text-2xl font-black text-center text-white mb-2 tracking-tight">Real-World Economic Impact</h3>
+    <p class="text-sm text-gray-300 text-center mb-8 leading-relaxed">India's Social Cost of Carbon (SCC) is estimated at ₹7,500 per tonne. By earning Eco Credits, you actively reduce the public health and infrastructure costs associated with local air pollution.</p>
+    
+    <div class="inner-panel p-6 rounded-2xl text-center shadow-[0_0_30px_rgba(245,158,11,0.1)] border border-amber-500/30 bg-gradient-to-br from-amber-500/10 to-orange-500/10">
+      <p class="text-[10px] text-amber-400 font-bold uppercase tracking-widest mb-2">Govt. Expenditure Saved</p>
+      <p class="text-5xl font-black text-white drop-shadow-md" id="modal-rupees">₹0</p>
+    </div>
+    
+    <p class="text-[10px] text-center text-gray-500 mt-6 font-bold uppercase tracking-widest">Calculated at 1 Eco Credit = ₹1.5 saved</p>
+  </div>
+</div>
+
+<div class="content-wrapper flex flex-col">
+  <header class="w-full z-50 bg-black/40 backdrop-blur-md border-b border-white/5 py-4 px-6 sticky top-0">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+      <a href="/" class="text-2xl font-black tracking-tight text-white flex items-center gap-2">
+        Breathe<span class="text-indigo-400">Easy</span>
+      </a>
+      
+      <div onclick="showImpactModal()" class="cursor-pointer group hover:bg-white/10 flex items-center gap-3 bg-white/5 border border-white/10 px-5 py-2 rounded-full shadow-[0_0_15px_rgba(255,255,255,0.05)] transition-all transform hover:scale-105">
+        <span class="text-xl drop-shadow-lg group-hover:animate-bounce">🪙</span>
+        <div class="flex flex-col pr-2">
+          <span class="text-[10px] text-gray-400 font-bold uppercase tracking-widest leading-none">Eco Credits</span>
+          <span class="text-lg font-black text-amber-400 leading-none drop-shadow-[0_0_10px_rgba(251,191,36,0.5)]" id="total-credits">0</span>
+        </div>
+      </div>
+
+      <a href="/" class="bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white text-xs font-bold px-5 py-2.5 rounded-full transition-all">
+        ← Dashboard
+      </a>
+    </div>
+  </header>
+
+  <div class="max-w-6xl mx-auto px-4 py-8 w-full flex-1">
+    
+    <a href="https://cpcb.nic.in/" target="_blank" class="block w-full max-w-2xl mx-auto bg-gradient-to-r from-red-600/60 to-orange-600/60 border border-red-500/50 rounded-2xl p-4 mb-10 flex items-center gap-5 shadow-[0_0_25px_rgba(239,68,68,0.25)] hover:scale-[1.02] transition-transform cursor-pointer backdrop-blur-xl animate-slide-up group">
+      <div class="text-4xl animate-bounce drop-shadow-xl">🚨</div>
+      <div class="flex-1">
+        <div class="flex items-center gap-2 mb-1">
+          <h3 class="text-white font-black text-sm uppercase tracking-widest drop-shadow-md">High Heat & AQI Alert</h3>
+          <span class="bg-red-900/50 text-red-200 text-[9px] font-bold px-2 py-0.5 rounded-sm border border-red-500/30">Govt of India</span>
+        </div>
+        <p class="text-red-100 text-xs font-semibold leading-relaxed">Dangerous thermal peaks detected. Tap here to view official guidelines or register a grievance via the <b class="text-white">Central Pollution Control Board (CPCB)</b>.</p>
+      </div>
+      <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white group-hover:bg-white/20 transition-colors">↗</div>
+    </a>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      
+      <div class="glass-panel p-6 animate-slide-up delay-100 flex flex-col">
+        <div class="flex justify-between items-start mb-6">
+          <h2 class="text-xl font-black text-indigo-400 flex items-center gap-2">❄️ Live Climate AC Optimizer</h2>
+          <span class="bg-amber-400/20 text-amber-400 text-[10px] font-black uppercase px-2 py-1 rounded-md border border-amber-400/20 shadow-lg">+50 Pts</span>
+        </div>
+        
+        <div class="mb-4 text-center">
+          <p class="text-xs text-gray-400 font-semibold mb-3">We use live OpenWeather models to find the hottest 3-hour window in your exact area to optimize your AC usage.</p>
+          <button id="locate-btn" onclick="locateAndFetchHottestHours()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(99,102,241,0.4)] hover:shadow-[0_0_30px_rgba(99,102,241,0.6)] flex justify-center items-center gap-2 text-sm uppercase tracking-wider">
+            📍 Locate Me & Analyze
+          </button>
+        </div>
+
+        <div id="ac-results" class="inner-panel p-5 rounded-xl space-y-4 flex-1 transition-all duration-500 opacity-50 grayscale pointer-events-none">
+          <div class="bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 rounded-xl p-4 text-center mb-4">
+            <p class="text-[10px] text-indigo-200 font-bold uppercase tracking-widest">Predicted Peak Heat Window</p>
+            <div class="flex justify-center items-baseline gap-3 my-1">
+              <p class="text-2xl font-black text-white drop-shadow-md" id="peak-hours">-- : --</p>
+              <span id="peak-temp-display" class="text-sm font-bold text-orange-400"></span>
+            </div>
+            <p class="text-[11px] text-indigo-100/70 font-semibold mt-1">Limit AC to these 3 hours for maximum grid efficiency.</p>
+          </div>
+
+          <div class="flex justify-between items-center border-b border-white/5 pb-3">
+            <span class="text-sm font-bold text-gray-300">Daily Savings</span>
+            <div class="text-right">
+              <div class="text-lg font-black text-emerald-400" id="ac-money-day">₹0</div>
+              <div class="text-[10px] font-bold text-gray-500 uppercase">-<span id="ac-co2-day">0</span> kg CO₂</div>
+            </div>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-sm font-bold text-gray-300">Yearly Savings</span>
+            <div class="text-right">
+              <div class="text-2xl font-black text-emerald-400" id="ac-money-year">₹0</div>
+              <div class="text-[10px] font-bold text-gray-500 uppercase">-<span id="ac-co2-year">0</span> kg CO₂</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-panel p-6 animate-slide-up delay-200 flex flex-col h-[500px]">
+        <div class="flex justify-between items-center mb-4 border-b border-white/5 pb-4">
+          <h2 class="text-xl font-black text-emerald-400 flex items-center gap-2">💬 Eco-AI Assistant</h2>
+          <span class="bg-amber-400/20 text-amber-400 text-[10px] font-black uppercase px-2 py-1 rounded-md border border-amber-400/20">+10 Pts/Msg</span>
+        </div>
+        
+        <div class="flex-1 bg-black/40 rounded-xl p-4 overflow-y-auto mb-4 border border-white/5 flex flex-col gap-4 shadow-inner" id="chat-window">
+          <div class="flex gap-3">
+            <div class="w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 text-sm border border-emerald-500/30 flex-shrink-0">AI</div>
+            <div class="bg-white/10 border border-white/5 rounded-2xl rounded-tl-none px-4 py-3 text-sm text-gray-200 leading-relaxed shadow-lg">
+              Hi! Ask me anything about fighting local CO₂ emissions, or tap a command below!
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-3">
+          <button onclick="sendAI('How to reduce transport emissions?')" class="bg-indigo-500/10 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 text-[10px] font-bold px-3 py-1.5 rounded-full transition-colors backdrop-blur-md">🚗 Transport</button>
+          <button onclick="sendAI('Best indoor plants for air quality?')" class="bg-emerald-500/10 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold px-3 py-1.5 rounded-full transition-colors backdrop-blur-md">🪴 Plants</button>
+          <button onclick="sendAI('How does White Roof coating work?')" class="bg-orange-500/10 hover:bg-orange-500/30 text-orange-300 border border-orange-500/30 text-[10px] font-bold px-3 py-1.5 rounded-full transition-colors backdrop-blur-md">🏠 White Roof</button>
+        </div>
+
+        <div class="flex gap-2">
+          <input type="text" id="ai-input" placeholder="Ask about reducing CO₂..." class="flex-1 bg-black/50 border border-white/10 rounded-xl px-4 text-sm focus:border-emerald-500 shadow-inner" onkeypress="if(event.key === 'Enter') sendAI(this.value)">
+          <button onclick="sendAI(document.getElementById('ai-input').value)" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-5 font-black transition-colors shadow-[0_0_15px_rgba(5,150,105,0.4)]">↗</button>
+        </div>
+      </div>
+
+      <div class="glass-panel p-6 animate-slide-up delay-300 md:col-span-2">
+        <div class="flex justify-between items-start mb-6">
+          <h2 class="text-xl font-black text-yellow-400 flex items-center gap-2 drop-shadow-[0_0_10px_rgba(250,204,21,0.3)]">☀️ Solar Potential & Deployment</h2>
+          <span class="bg-amber-400/20 text-amber-400 text-[10px] font-black uppercase px-2 py-1 rounded-md border border-amber-400/20">+5000 Pts</span>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div class="md:col-span-1 border-r border-white/5 pr-6">
+            <label class="text-xs text-gray-400 font-bold uppercase tracking-widest mb-2 block">Do you have roof space?</label>
+            <select id="hasSpace" onchange="toggleSolarInput()" class="mb-4">
+              <option value="no">No</option>
+              <option value="yes">Yes</option>
+            </select>
+            
+            <div id="solarInputArea" class="transition-all duration-300 opacity-30 pointer-events-none">
+              <label class="text-xs text-gray-400 font-bold uppercase tracking-widest mb-2 block">Available Area (Sq. Ft)</label>
+              <input type="number" id="sqFeet" placeholder="e.g. 200" oninput="calcSolar()" class="mb-4">
+            </div>
+          </div>
+
+          <div class="md:col-span-2">
+            <div class="inner-panel p-6 rounded-2xl grid grid-cols-2 gap-6 mb-4 h-32 content-center shadow-lg">
+              <div>
+                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Est. Gen (Yearly)</p>
+                <p class="text-3xl font-black text-white drop-shadow-md mt-1" id="sol-gen">0 <span class="text-sm text-gray-500">kWh</span></p>
+              </div>
+              <div>
+                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Money Saved (Yr)</p>
+                <p class="text-3xl font-black text-emerald-400 drop-shadow-md mt-1" id="sol-save">₹0</p>
+              </div>
+            </div>
+
+            <div id="solarLinksArea" class="grid grid-cols-2 gap-4 transition-all duration-300 opacity-30 pointer-events-none">
+              <a href="https://dir.indiamart.com/delhi/solar-installation.html" target="_blank" class="flex flex-col items-center justify-center bg-black/40 hover:bg-yellow-500/20 border border-white/5 hover:border-yellow-500/40 rounded-xl p-4 text-center transition-all group backdrop-blur-sm">
+                <span class="text-2xl mb-2 group-hover:scale-125 transition-transform duration-300 drop-shadow-lg">👷</span>
+                <span class="text-[10px] font-black text-gray-200 uppercase tracking-widest">Verified Installers</span>
+                <span class="text-[9px] text-gray-500 mt-1 font-bold">Delhi NCR via IndiaMART</span>
+              </a>
+              <a href="https://shop.waaree.com/" target="_blank" class="flex flex-col items-center justify-center bg-black/40 hover:bg-emerald-500/20 border border-white/5 hover:border-emerald-500/40 rounded-xl p-4 text-center transition-all group backdrop-blur-sm">
+                <span class="text-2xl mb-2 group-hover:scale-125 transition-transform duration-300 drop-shadow-lg">🛒</span>
+                <span class="text-[10px] font-black text-gray-200 uppercase tracking-widest">Buy Direct</span>
+                <span class="text-[9px] text-gray-500 mt-1 font-bold">Waaree Official Shop</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="md:col-span-2 bg-gradient-to-r from-emerald-900/60 to-indigo-900/60 border border-emerald-500/30 rounded-[2rem] p-8 md:p-12 text-center shadow-[0_0_40px_rgba(5,150,105,0.2)] backdrop-blur-xl animate-slide-up delay-400 relative overflow-hidden">
+        <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+        <div class="relative z-10">
+          <div class="text-6xl mb-4 transform hover:scale-125 transition-transform duration-500 drop-shadow-2xl">🌍</div>
+          <h2 class="text-3xl font-black text-white mb-2 tracking-tight">Your Total Impact</h2>
+          <p class="text-emerald-100/70 font-semibold text-sm mb-8">Calculated total CO₂ emissions prevented per year based on your setup.</p>
+          
+          <div class="text-7xl md:text-9xl font-black text-white leading-none mb-8 drop-shadow-[0_0_20px_rgba(52,211,153,0.4)]" id="totalSavedCO2">
+            0 <span class="text-3xl md:text-5xl text-white/40 uppercase tracking-widest">kg</span>
+          </div>
+          
+          <div class="inline-flex items-center gap-4 bg-black/60 border border-white/10 px-8 py-4 rounded-full shadow-inner">
+            <span class="text-2xl drop-shadow-md">🌱</span>
+            <span class="text-sm font-bold text-gray-200">
+              Equals planting <b class="text-emerald-400 text-2xl drop-shadow-md" id="treeCount">0</b> mature trees!
+            </span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  // *** INSERT YOUR OPENWEATHER API KEY HERE ***
+  const OW_API_KEY = '43ea0d03cdfaccb4dee2ccbc77cf0ecb'; 
+  
+  // Constants
+  const UNIT_PRICE = 8; 
+  const AC_KW = 1.5;    
+  const CO2_PER_UNIT = 0.85; 
+  const ECO_COIN_TO_RUPEE_RATIO = 1.5;
+
+  // Global State
+  let acCo2Yearly = 0;
+  let solarCo2Yearly = 0;
+  let ecoCredits = 0;
+  let map;
+
+  function init() {
+    calcAC();
+    calcSolar();
+    initMap();
+  }
+
+  // --- Map Controls (Updated for Local Leaflet Heat) ---
+  function updateHeatmapOpacity(val) {
+    const heatCanvas = document.querySelector('.leaflet-heatmap-layer');
+    if(heatCanvas) {
+      heatCanvas.style.opacity = val / 100;
+    }
+  }
+
+  // --- Modal Logic ---
+  function showImpactModal() {
+    const modal = document.getElementById('impact-modal');
+    const modalContent = document.getElementById('impact-modal-content');
+    const savedRupees = Math.floor(ecoCredits * ECO_COIN_TO_RUPEE_RATIO);
+    
+    let startTimestamp = null;
+    const duration = 1000;
+    
+    const step = (timestamp) => {
+      if (!startTimestamp) startTimestamp = timestamp;
+      const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+      const val = Math.floor(progress * savedRupees);
+      document.getElementById('modal-rupees').innerText = `₹${val.toLocaleString('en-IN')}`;
+      if (progress < 1) {
+        window.requestAnimationFrame(step);
+      }
+    };
+    window.requestAnimationFrame(step);
+
+    modal.classList.remove('hidden');
+    setTimeout(() => {
+      modal.classList.remove('opacity-0');
+      modalContent.classList.remove('scale-95');
+    }, 10);
+  }
+
+  function closeImpactModal() {
+    const modal = document.getElementById('impact-modal');
+    const modalContent = document.getElementById('impact-modal-content');
+    
+    modal.classList.add('opacity-0');
+    modalContent.classList.add('scale-95');
+    
+    setTimeout(() => {
+      modal.classList.add('hidden');
+    }, 300);
+  }
+
+  // --- API Location & Weather Forecasting ---
+  async function locateAndFetchHottestHours() {
+    const btn = document.getElementById('locate-btn');
+    btn.innerHTML = '<div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Locating...';
+    
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(async (position) => {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            btn.innerHTML = '✅ Location Found & Analyzed';
+            btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+            btn.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
+            
+            try {
+                const res = await fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${OW_API_KEY}&units=metric`);
+                const data = await res.json();
+                
+                let maxTemp = -99;
+                let peakTime = "";
+                
+                const next24h = data.list.slice(0, 8);
+                next24h.forEach(item => {
+                   if(item.main.temp > maxTemp) {
+                       maxTemp = item.main.temp;
+                       const date = new Date(item.dt * 1000);
+                       const startHour = date.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: true });
+                       date.setHours(date.getHours() + 3);
+                       const endHour = date.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: true });
+                       peakTime = `${startHour} - ${endHour}`;
+                   }
+                });
+                
+                document.getElementById('peak-hours').innerText = peakTime;
+                document.getElementById('peak-temp-display').innerText = `Max: ${maxTemp.toFixed(1)}°C`;
+                
+                const resultsPanel = document.getElementById('ac-results');
+                resultsPanel.classList.remove('opacity-50', 'grayscale', 'pointer-events-none');
+                
+                map.flyTo([lat, lon], 12, { duration: 2 });
+                
+                if(ecoCredits < 50) {
+                  ecoCredits += 50;
+                  document.getElementById('total-credits').innerText = ecoCredits.toLocaleString('en-IN');
+                }
+                
+            } catch(e) {
+                console.error(e);
+                btn.innerHTML = '⚠️ API Error';
+            }
+        }, (error) => {
+            alert('Location access denied. Using defaults.');
+            btn.innerHTML = '📍 Locate Me & Analyze';
+        });
+    }
+  }
+
+  // --- Eco-AI Assistant Simulation ---
+  function sendAI(msg) {
+    if(!msg) return;
+    const chat = document.getElementById('chat-window');
+    
+    chat.innerHTML += `
+      <div class="flex gap-3 justify-end animate-slide-up" style="animation-duration: 0.3s">
+        <div class="bg-indigo-600 border border-indigo-500/50 rounded-2xl rounded-tr-none px-4 py-2 text-sm text-white shadow-lg">${msg}</div>
+      </div>
+    `;
+    document.getElementById('ai-input').value = '';
+    chat.scrollTop = chat.scrollHeight;
+
+    setTimeout(() => {
+       let reply = "That's a great question! Reducing emissions at the local level significantly drops the urban heat island effect.";
+       const lowerMsg = msg.toLowerCase();
+       
+       if(lowerMsg.includes('transport')) reply = "Try carpooling or taking the Metro! Switching to an EV also cuts tailpipe PM2.5 and CO₂ directly in city limits.";
+       if(lowerMsg.includes('plants')) reply = "Snake plants, Areca palms, and Spider plants are excellent for indoor air purification. They naturally filter VOCs and regulate local humidity.";
+       if(lowerMsg.includes('roof')) reply = "Painting your roof with reflective white coating (Solar Reflective Index > 100) reflects up to 85% of sunlight. This reduces your AC load by ~20% during summers!";
+       if(lowerMsg.includes('ac')) reply = "By using our AC optimizer above, you run your compressor only when thermal load demands it, drastically reducing grid strain.";
+       
+       chat.innerHTML += `
+        <div class="flex gap-3 animate-slide-up" style="animation-duration: 0.3s">
+          <div class="w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 text-sm border border-emerald-500/30 flex-shrink-0 shadow-lg">AI</div>
+          <div class="bg-white/10 border border-white/5 rounded-2xl rounded-tl-none px-4 py-3 text-sm text-gray-200 leading-relaxed shadow-lg">${reply}</div>
+        </div>
+      `;
+      chat.scrollTop = chat.scrollHeight;
+      
+      ecoCredits += 10;
+      document.getElementById('total-credits').innerText = ecoCredits.toLocaleString('en-IN');
+      
+    }, 800);
+  }
+
+  // --- AC Calculations ---
+  function calcAC() {
+    const hoursSaved = 10 - 3;
+    const unitsSavedDay = hoursSaved * AC_KW;
+    const moneySavedDay = unitsSavedDay * UNIT_PRICE;
+    const co2SavedDay = unitsSavedDay * CO2_PER_UNIT;
+
+    document.getElementById('ac-money-day').innerText = `₹${moneySavedDay.toLocaleString('en-IN')}`;
+    document.getElementById('ac-co2-day').innerText = co2SavedDay.toFixed(1);
+    document.getElementById('ac-money-year').innerText = `₹${(moneySavedDay * 365).toLocaleString('en-IN')}`;
+    
+    acCo2Yearly = co2SavedDay * 365;
+    document.getElementById('ac-co2-year').innerText = acCo2Yearly.toFixed(0);
+    updateGlobalImpact();
+  }
+
+  // --- Solar Calculations ---
+  function toggleSolarInput() {
+    const hasSpace = document.getElementById('hasSpace').value;
+    const inputArea = document.getElementById('solarInputArea');
+    const linksArea = document.getElementById('solarLinksArea');
+    
+    if(hasSpace === 'yes') {
+      inputArea.classList.remove('opacity-30', 'pointer-events-none');
+      linksArea.classList.remove('opacity-30', 'pointer-events-none');
+      if (ecoCredits < 5000) ecoCredits += 5000; 
+    } else {
+      inputArea.classList.add('opacity-30', 'pointer-events-none');
+      linksArea.classList.add('opacity-30', 'pointer-events-none');
+      if(ecoCredits >= 5000) ecoCredits -= 5000;
+      document.getElementById('sqFeet').value = '';
+    }
+    
+    document.getElementById('total-credits').innerText = ecoCredits.toLocaleString('en-IN');
+    calcSolar(); 
+  }
+
+  function calcSolar() {
+    if (document.getElementById('hasSpace').value === 'no') {
+      solarCo2Yearly = 0;
+      document.getElementById('sol-gen').innerHTML = `0 <span class="text-sm text-gray-500">kWh</span>`;
+      document.getElementById('sol-save').innerText = `₹0`;
+      updateGlobalImpact();
+      return;
+    }
+
+    const sqft = document.getElementById('sqFeet').value || 0;
+    const kwSystem = sqft / 100;
+    const unitsPerDay = kwSystem * 4;
+    const unitsPerYear = unitsPerDay * 365;
+    
+    const moneySavedYear = unitsPerYear * UNIT_PRICE;
+    solarCo2Yearly = unitsPerYear * CO2_PER_UNIT;
+
+    document.getElementById('sol-gen').innerHTML = `${unitsPerYear.toFixed(0)} <span class="text-sm text-gray-500">kWh</span>`;
+    document.getElementById('sol-save').innerText = `₹${moneySavedYear.toLocaleString('en-IN', {maximumFractionDigits: 0})}`;
+    updateGlobalImpact();
+  }
+
+  // --- Total Impact Counter ---
+  function updateGlobalImpact() {
+    const totalCO2 = acCo2Yearly + solarCo2Yearly;
+    const displayEl = document.getElementById('totalSavedCO2');
+    
+    let start = parseInt(displayEl.innerText.replace(/,/g, '')) || 0;
+    let duration = 1000;
+    let startTime = null;
+    
+    const step = (timestamp) => {
+      if (!startTime) startTime = timestamp;
+      const progress = Math.min((timestamp - startTime) / duration, 1);
+      const val = Math.floor(progress * (totalCO2 - start) + start);
+      displayEl.innerHTML = `${val.toLocaleString('en-IN')} <span class="text-3xl md:text-5xl text-white/40 uppercase tracking-widest">kg</span>`;
+      if (progress < 1) window.requestAnimationFrame(step);
+    };
+    window.requestAnimationFrame(step);
+    
+    const trees = Math.floor(totalCO2 / 21);
+    const treeEl = document.getElementById('treeCount');
+    treeEl.style.transform = 'scale(1.4)';
+    treeEl.style.transition = 'transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+    treeEl.innerText = trees.toLocaleString('en-IN');
+    setTimeout(() => treeEl.style.transform = 'scale(1)', 300);
+  }
+
+  // --- Background Map Initialization using Local Heat Data ---
+  function initMap() {
+    // Set view centered over Delhi NCR
+    map = L.map('bg-map', { zoomControl: false, scrollWheelZoom: false, doubleClickZoom: false, dragging: false }).setView([28.6139, 77.2090], 10);
+    
+    // Dark Base Map
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(map);
+    
+    // Define Local Urban Heat Island Points [lat, lng, intensity]
+    const baseHeatPoints = [
+      [28.6328, 77.2197, 1.0], // Central Delhi (Red - High Heat)
+      [28.6692, 77.4538, 0.9], // Ghaziabad Industrial (Red/Orange)
+      [28.5355, 77.3910, 0.8], // Noida (Orange)
+      [28.4595, 77.0266, 0.9], // Gurugram (Red/Orange)
+      [28.7041, 77.1025, 0.7], // North Delhi (Yellow/Orange)
+      [28.59, 77.16, 0.3],     // Ridge Area (Green - Cooler)
+      [28.55, 77.19, 0.4]      // Hauz Khas / Forest (Green - Cooler)
+    ];
+
+    // Procedurally generate a larger cloud of points around our base locations to make it look smooth
+    const expandedHeatData = [];
+    baseHeatPoints.forEach(p => {
+       for(let i=0; i<30; i++) {
+          expandedHeatData.push([
+             p[0] + (Math.random() - 0.5) * 0.08,
+             p[1] + (Math.random() - 0.5) * 0.08,
+             p[2] * (0.5 + Math.random() * 0.5)
+          ]);
+       }
+    });
+
+    // Create the Local Heat Layer with distinct zones
+    L.heatLayer(expandedHeatData, {
+      radius: 40,
+      blur: 35,
+      maxZoom: 11,
+      // Gradient explicitly defined: Green(Cool) -> Yellow -> Orange -> Red(Hot)
+      gradient: { 0.2: 'green', 0.4: 'yellow', 0.7: 'orange', 1.0: 'red' }
+    }).addTo(map);
+    
+    // Set initial opacity from slider value
+    updateHeatmapOpacity(document.getElementById('heatmap-slider').value);
+  }
+
+  window.onload = init;
+</script>
+</body>
+>>>>>>> 9645c7ac4d3735b35660c0a0e2186ff014fd314d
 </html>
