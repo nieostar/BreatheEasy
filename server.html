@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BreatheEasy Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+<link rel="icon" type="image/png" href="./favicon.png">
+
+<style>
+  :root {
+    --bg-dark: #121212;
+    --card-bg: #1c1c24;
+    --card-inner: #24242e;
+    --text-main: #ffffff;
+    --text-muted: #9ca3af;
+  }
+
+  body { 
+    font-family: 'Nunito', sans-serif; 
+    background-color: var(--bg-dark); 
+    color: var(--text-main);
+    margin: 0;
+    overflow-x: hidden;
+  }
+
+  /* ─── Map Background ─── */
+  #map-container {
+    width: 100%;
+    height: 55vh;
+    position: relative;
+    z-index: 0;
+  }
+
+
+  /* ─── Dark Theme Map Zoom Controls ─── */
+
+/* Remove the default gray border around the whole control group */
+.leaflet-control-zoom {
+  border: none !important;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.5) !important; /* Soft dark shadow */
+}
+
+/* Style the individual + and - buttons */
+.leaflet-bar a { 
+  background: rgba(28, 28, 36, 0.9) !important; /* Dark frosted background */
+  color: #ffffff !important; /* White + and - icons */
+  border: 1px solid rgba(255, 255, 255, 0.1) !important; /* Subtle light border */
+  backdrop-filter: blur(10px);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+/* Add a hover effect when the user mouses over them */
+.leaflet-bar a:hover { 
+  background: #2a2a35 !important; /* Slightly lighter dark color on hover */
+  color: #a78bfa !important; /* Optional: Make the + and - neon purple on hover */
+}
+
+/* Fix the border-radius so the top and bottom corners stay rounded */
+.leaflet-control-zoom-in {
+  border-top-left-radius: 8px !important;
+  border-top-right-radius: 8px !important;
+  margin-top:100px;
+}
+.leaflet-control-zoom-out {
+  border-bottom-left-radius: 8px !important;
+  border-bottom-right-radius: 8px !important;
+}
+
+
+  .leaflet-container { background: #121212 !important; font-family: 'Nunito', sans-serif; }
+  
+  /* Map Bubbles */
+  .aqi-bubble {
+    border-radius: 50%;
+    color: white;
+    font-weight: 800;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.2);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+  }
+
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { 
+    background: var(--card-inner) !important; 
+    color: var(--text-main);
+    border-radius: 12px; 
+  }
+
+  /* ─── Hero Card ─── */
+  .hero-card {
+    background: linear-gradient(180deg, #1c1c24 0%, #2a1a3a 100%);
+    border-radius: 1.5rem;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    position: relative;
+    border: 1px solid rgba(255,255,255,0.05);
+    overflow: hidden;
+  }
+  
+  /* City Silhouette Background overlay */
+  .hero-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 100px;
+    background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 100" preserveAspectRatio="none"><path fill="rgba(255,255,255,0.03)" d="M0,100 L0,50 L50,50 L50,30 L100,30 L100,60 L150,60 L150,40 L200,40 L200,80 L250,80 L250,20 L300,20 L300,70 L350,70 L350,50 L400,50 L400,10 L450,10 L450,60 L500,60 L500,30 L550,30 L550,80 L600,80 L600,40 L650,40 L650,70 L700,70 L700,20 L750,20 L750,50 L800,50 L800,30 L850,30 L850,60 L900,60 L900,10 L950,10 L950,50 L1000,50 L1000,100 Z"/></svg>') bottom center no-repeat;
+    background-size: cover;
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  .tab-btn {
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+  }
+  .tab-active { background: #1c1c24; color: #fff; }
+  .tab-inactive { background: rgba(0,0,0,0.3); color: #9ca3af; }
+
+  /* AQI Gradient Scale */
+  /* Updated AQI Gradient Scale to match flexbox label spacing */
+  .aqi-scale-bg {
+    background: linear-gradient(to right, 
+      #22c55e 0%, 
+      #22c55e 16.6%, 
+      #eab308 33.3%, 
+      #f97316 50%, 
+      #ef4444 66.6%, 
+      #d946ef 83.3%, 
+      #7f1d1d 100%);
+    height: 8px;
+    border-radius: 4px;
+    position: relative;
+  }
+  .aqi-marker {
+    position: absolute;
+    top: -4px;
+    width: 16px; height: 16px;
+    background: #fff;
+    border: 3px solid #000;
+    border-radius: 50%;
+    transform: translateX(-50%);
+    transition: left 0.5s ease;
+  }
+
+  /* Weather Mini Card */
+  .weather-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+  }
+
+  /* ─── Graph & Stats Panels ─── */
+  .content-panel {
+    background: var(--card-bg);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .stat-block {
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  /* Dropdowns */
+  select { background: transparent; color: white; border: none; outline: none; cursor: pointer; }
+  select option { background: var(--card-inner); color: white; }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+</head>
+<body>
+
+<header class="fixed top-0 w-full z-50 bg-gradient-to-b from-black/80 to-transparent pt-4 pb-10 px-6 pointer-events-none">
+  <div class="max-w-7xl mx-auto flex justify-between items-center pointer-events-auto">
+    <a href="/" class="text-2xl font-black tracking-tight text-white flex items-center gap-2">
+      Breathe<span class="text-indigo-400">Easy</span>
+    </a>
+    <div class="flex items-center gap-4">
+      <a href="/simulator" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-black uppercase tracking-widest px-5 py-2.5 rounded-full transition-all shadow-[0_0_20px_rgba(99,102,241,0.4)] border border-indigo-400/50 transform hover:scale-105">
+    🏛️ Policy Simulator
+  </a>
+      <a href="/feed" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-4 py-2 rounded-full transition-all shadow-lg">
+        📸 Community Alerts
+      </a>
+      <a href="/CO2emissions" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-full transition-all shadow-lg">
+        🌱 Energy & Savings
+      </a>
+      <a href="/routes" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2 rounded-full transition-all shadow-lg">
+        🗺️ AQI Route Planner
+      </a>
+    </div>
+  </div>
+</header>
+
+<div id="map-container"></div>
+
+<div class="relative z-10 -mt-32 px-4 flex justify-center w-full">
+  <div class="w-full max-w-5xl">
+    
+    <div class="flex ml-4">
+      <div class="tab-btn tab-active flex items-center gap-2"><span>🌫️</span> AQI</div>
+    </div>
+
+    <div class="hero-card p-6 md:p-8 w-full">
+      <div class="flex justify-between items-start mb-6">
+        <div>
+          <h1 class="text-xl font-bold text-white">Real-time Air Quality Index (AQI)</h1>
+          <p class="text-indigo-400 text-sm font-semibold mt-1">Delhi NCR, India</p>
+          <p id="updated" class="text-xs text-gray-400 mt-1 italic">Loading...</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="rf-status-pill" class="bg-indigo-900/30 text-indigo-400 border border-indigo-500/30 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+             🟢 LIVE
+          </span>
+        </div>
+      </div>
+
+      <div class="flex flex-col md:flex-row justify-between items-center gap-8 relative z-10">
+        
+        <div class="w-full md:w-5/12">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+            <span class="text-xs font-bold uppercase tracking-widest text-gray-300">Live AQI</span>
+          </div>
+          <div class="flex items-baseline gap-4 mb-3">
+            <h2 id="mainAQI" class="text-7xl font-black tracking-tighter" style="color: #d946ef;">--</h2>
+            <div class="flex flex-col">
+              <span class="text-xs text-gray-400 font-bold uppercase">Air Quality is</span>
+              <span id="status" class="px-3 py-1 rounded-md text-sm font-bold mt-1 bg-fuchsia-900/30 text-fuchsia-400 border border-fuchsia-500/30">Loading</span>
+            </div>
+          </div>
+
+          <div class="flex gap-6 mb-4">
+            <div>
+              <span class="text-xs font-bold text-gray-400 uppercase">PM2.5</span>
+              <p class="text-white font-bold"><span id="pm25-val">--</span> <span class="text-xs font-normal text-gray-400">µg/m³</span></p>
+            </div>
+            <div>
+              <span class="text-xs font-bold text-gray-400 uppercase">PM10</span>
+              <p class="text-white font-bold"><span id="pm10-val">--</span> <span class="text-xs font-normal text-gray-400">µg/m³</span></p>
+            </div>
+          </div>
+
+          <div class="flex gap-4 mb-6 bg-white/5 border border-white/10 p-3 rounded-xl backdrop-blur-sm">
+            <div class="flex-1 border-r border-white/10 pr-4">
+              <span class="text-[10px] font-bold text-indigo-300 uppercase tracking-widest block mb-1">3H Forecast</span>
+              <div class="flex items-baseline gap-2">
+                <span id="pred3h" class="text-2xl font-black">--</span>
+                <span id="pred3h-label" class="text-[10px] font-bold uppercase"></span>
+              </div>
+            </div>
+            <div class="flex-1 pl-2">
+              <span class="text-[10px] font-bold text-indigo-300 uppercase tracking-widest block mb-1">6H Forecast</span>
+              <div class="flex items-baseline gap-2">
+                <span id="pred6h" class="text-2xl font-black">--</span>
+                <span id="pred6h-label" class="text-[10px] font-bold uppercase"></span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="aqi-scale-bg mb-2">
+              <div id="aqi-marker" class="aqi-marker" style="left: 0%;"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-bold text-gray-400 uppercase">
+              <span>0</span><span>50</span><span>100</span><span>150</span><span>200</span><span>300</span><span>301+</span>
+            </div>
+            <div class="flex justify-between text-[9px] font-bold text-gray-500 uppercase mt-1">
+              <span>Good</span><span>Mod</span><span>Poor</span><span>Unhlthy</span><span>Severe</span><span>Haz</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full md:w-3/12 flex justify-center">
+          <div class="text-[100px] drop-shadow-2xl">😷</div>
+        </div>
+
+        <div class="w-full md:w-4/12">
+          <div class="weather-card p-5 w-full">
+            <div class="flex justify-between items-center mb-4">
+              <div class="flex items-center gap-3">
+                <span class="text-4xl">🌤️</span>
+                <div>
+                  <h3 id="w-temp" class="text-3xl font-black text-white">--°c</h3>
+                </div>
+              </div>
+              <p class="text-sm font-bold text-gray-300" id="w-cond">Haze</p>
+            </div>
+            <div class="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 mt-2">
+              <div class="text-center">
+                <p class="text-[10px] text-gray-400 uppercase font-bold">Humidity</p>
+                <p id="w-hum" class="text-xs font-bold text-white mt-1">--%</p>
+              </div>
+              <div class="text-center border-l border-r border-white/10">
+                <p class="text-[10px] text-gray-400 uppercase font-bold">Wind</p>
+                <p id="w-wind" class="text-xs font-bold text-white mt-1">-- m/s</p>
+              </div>
+              <div class="text-center">
+                <p class="text-[10px] text-gray-400 uppercase font-bold">UV Index</p>
+                <p class="text-xs font-bold text-white mt-1">0</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 p-3 bg-indigo-900/20 border border-indigo-500/20 rounded-xl">
+            <p class="text-[10px] font-bold text-indigo-300 uppercase tracking-widest mb-1">AI Route Advice</p>
+            <p id="best-route" class="text-xs text-indigo-100 font-semibold truncate">Calculating cleanest path...</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="max-w-5xl mx-auto px-4 mt-12 mb-20 space-y-12 relative z-10">
+
+  <div>
+    <div class="flex justify-between items-end mb-4">
+      <div>
+        <p class="text-xs font-bold text-gray-400 uppercase tracking-widest">AQI Graph</p>
+        <h2 class="text-2xl font-black text-white">Historical Air Quality Data</h2>
+        <p class="text-indigo-400 font-bold text-sm mt-1">Delhi NCR Region</p>
+      </div>
+      <div class="flex gap-3">
+        <div class="border border-white/10 rounded-lg px-3 py-1.5 flex items-center bg-[#1c1c24]">
+          <select id="chart-zone" onchange="filterChartZone()" class="text-xs font-bold uppercase text-gray-300">
+            <option value="all">24 Hours (All)</option>
+            <option value="central">Central Delhi</option>
+            <option value="south">South Delhi</option>
+            <option value="ncr">NCR Cities</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-panel">
+      <div class="flex justify-end gap-4 mb-6" id="chart-stats">
+        <div class="stat-block bg-[#24242e] border border-white/5">
+          <div id="min-val" class="bg-orange-500 text-white font-black text-xl px-3 py-2 rounded-lg">--</div>
+          <div>
+            <p class="text-sm font-bold text-white">Min.</p>
+            <p id="min-time" class="text-[10px] text-gray-400 uppercase font-semibold">Loading</p>
+          </div>
+        </div>
+        <div class="stat-block bg-[#24242e] border border-white/5">
+          <div id="max-val" class="bg-fuchsia-600 text-white font-black text-xl px-3 py-2 rounded-lg">--</div>
+          <div>
+            <p class="text-sm font-bold text-white">Max.</p>
+            <p id="max-time" class="text-[10px] text-gray-400 uppercase font-semibold">Loading</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="h-64 w-full">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <h2 class="text-2xl font-black text-white mb-6">Major Air Pollutants by Region</h2>
+    <div id="regions" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+      </div>
+  </div>
+
+</div>
+
+<script>
+// ─── Globals ──────────────────────────────────────────────────────────────────
+let map, markers = [], trendChart;
+let allChartDatasets = [];
+let stationCoords = {};
+
+const AREAS = [
+  "Connaught Place", "Karol Bagh", "Paharganj", "Civil Lines",
+  "Rohini", "Punjabi Bagh", "Pitampura", "Bawana", "Narela",
+  "Janakpuri", "Uttam Nagar", "Dwarka", "Najafgarh",
+  "Vasant Kunj", "Saket", "Mehrauli",
+  "Lajpat Nagar", "Okhla", "Shahdara", "Anand Vihar", "Patparganj",
+  "Noida", "Greater Noida", "Ghaziabad", "Faridabad", "Gurgaon", "Manesar", "Sonipat"
+];
+
+const ZONE_STATIONS = {
+  central: ["Connaught Place", "Karol Bagh", "Paharganj", "Civil Lines"],
+  south:   ["Vasant Kunj", "Saket", "Mehrauli", "Lajpat Nagar", "Okhla"],
+  ncr:     ["Noida", "Greater Noida", "Ghaziabad", "Faridabad", "Gurgaon", "Manesar", "Sonipat"],
+  all:     null
+};
+
+// ─── Colour Mapping to match screenshots (Green -> Orange -> Magenta) ─────────
+function getColor(v) {
+  if (!v) return '#9ca3af';
+  if (v <= 50)  return "#22c55e"; // Green
+  if (v <= 100) return "#eab308"; // Yellow
+  if (v <= 150) return "#f97316"; // Orange
+  if (v <= 200) return "#ef4444"; // Red
+  if (v <= 300) return "#d946ef"; // Magenta/Pink (Matches image Max card)
+  return "#9333ea";               // Deep Purple
+}
+
+function getStatus(v) {
+  if (!v && v !== 0) return "No Data";
+  if (v <= 50)  return "Good";
+  if (v <= 100) return "Moderate";
+  if (v <= 150) return "Poor";
+  if (v <= 200) return "Unhealthy";
+  if (v <= 300) return "Severe";
+  return "Hazardous";
+}
+
+// ─── Map Initialization ───────────────────────────────────────────────────────
+function initMap() {
+  if (map) return;
+  map = L.map('map-container', { 
+    zoomControl: false, 
+    scrollWheelZoom: false 
+  }).setView([28.58, 77.23], 10);
+  
+  L.control.zoom({ position: 'topright' }).addTo(map);
+  
+  // Very dark tiles
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 20,
+  }).addTo(map);
+}
+
+function updateMap(stations) {
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+  
+  stations.forEach(s => {
+    if (!s.lat || !s.lon) return;
+    const col = getColor(s.AQI);
+    const aqi = Math.round(s.AQI);
+    const size = aqi > 200 ? 32 : aqi > 150 ? 28 : 24;
+    
+    // Bubble markers like the screenshot
+    const iconHtml = `
+      <div class="aqi-bubble" style="background-color: ${col}; width: ${size}px; height: ${size}px;">
+        ${aqi}
+      </div>`;
+    
+    const marker = L.marker([s.lat, s.lon], {
+      icon: L.divIcon({ html: iconHtml, className: '' })
+    }).addTo(map);
+
+    marker.bindPopup(`
+      <div>
+        <b style="font-size:14px; color:#fff;">${s.location}</b>
+        <div style="font-size:20px; font-weight:900; color:${col}; margin-top:2px;">AQI: ${aqi}</div>
+        <div style="font-size:11px; color:#9ca3af; margin-top:4px;">3H Forecast: <span style="color:${getColor(s.predictedAQI)}; font-weight:bold;">${s.predictedAQI ?? '—'}</span></div>
+      </div>
+    `);
+    markers.push(marker);
+  });
+}
+
+// ─── Chart Initialization (Bar Graph) ─────────────────────────────────────────
+function initChart() {
+  Chart.defaults.color = '#6b7280';
+  Chart.defaults.font.family = "'Nunito', sans-serif";
+  Chart.defaults.font.weight = 'bold';
+  
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  trendChart = new Chart(ctx, {
+    type: 'bar', // Bar graph format
+    data: { labels: [], datasets: [] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1c1c24',
+          titleColor: '#fff', bodyColor: '#fff',
+          borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+          padding: 10, cornerRadius: 8,
+          callbacks: { label: ctx => `AQI: ${ctx.parsed.y}` }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          border: { display: false },
+          title: { display: true, text: 'AQI (US)', color: '#9ca3af', font: {size: 10} }
+        },
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { maxTicksLimit: 12, maxRotation: 0, font: {size: 10} }
+        }
+      }
+    }
+  });
+}
+
+function updateMinMaxStats(dataArray, labelsArray) {
+  if(!dataArray || dataArray.length === 0) return;
+  
+  let min = Infinity, max = -Infinity;
+  let minIdx = 0, maxIdx = 0;
+
+  dataArray.forEach((val, idx) => {
+    if(val !== null && val < min) { min = val; minIdx = idx; }
+    if(val !== null && val > max) { max = val; maxIdx = idx; }
+  });
+
+  if(min === Infinity) return;
+
+  document.getElementById('min-val').innerText = min;
+  document.getElementById('min-val').style.backgroundColor = getColor(min);
+  document.getElementById('min-time').innerText = labelsArray[minIdx] || "N/A";
+
+  document.getElementById('max-val').innerText = max;
+  document.getElementById('max-val').style.backgroundColor = getColor(max);
+  document.getElementById('max-time').innerText = labelsArray[maxIdx] || "N/A";
+}
+
+async function prefillChartFromHistory() {
+  try {
+    const res  = await fetch("/api/chart-history?points=24");
+    const data = await res.json();
+    const stationsWithData = (data.stations || []).filter(s => s.readings?.length > 0);
+
+    if (stationsWithData.length === 0) return;
+
+    const richest = stationsWithData.reduce((a, b) => a.readings.length >= b.readings.length ? a : b);
+    const labels = richest.readings.map(r => new Date(r.ts).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }));
+
+    allChartDatasets = stationsWithData.map(s => {
+      const name = s.station || s.location;
+      const aqis = s.readings.map(r => r.aqi);
+      const padded = Array(labels.length).fill(null);
+      const offset = labels.length - aqis.length;
+      aqis.forEach((v, j) => { padded[offset + j] = v; });
+
+      return {
+        label: name, 
+        data: padded,
+        backgroundColor: (context) => {
+          const val = context.raw;
+          return val ? getColor(val) : 'transparent';
+        },
+        borderRadius: 2, 
+        borderWidth: 0,
+        categoryPercentage: 0.8,
+        barPercentage: 0.9
+      };
+    });
+
+    trendChart.data.labels = labels;
+    trendChart.data.datasets = allChartDatasets;
+    trendChart.update();
+    
+    filterChartZone(); 
+
+  } catch (e) { console.warn("Chart prefill failed:", e); }
+}
+
+function updateChart(stations) {
+  if (!trendChart) return;
+  const label = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+
+  if (allChartDatasets.length === 0) { prefillChartFromHistory(); return; }
+
+  if (trendChart.data.labels.length >= 48) {
+    trendChart.data.labels.shift();
+    trendChart.data.datasets.forEach(d => d.data.shift());
+  }
+
+  trendChart.data.labels.push(label);
+  stations.forEach(s => {
+    const ds = allChartDatasets.find(d => d.label === s.location);
+    if (ds) ds.data.push(Math.round(s.AQI));
+  });
+
+  filterChartZone();
+}
+
+function filterChartZone() {
+  const zone = document.getElementById("chart-zone").value;
+  const allowed = ZONE_STATIONS[zone];
+  
+  trendChart.data.datasets = allChartDatasets.map(ds => ({ ...ds, hidden: allowed !== null && !allowed.includes(ds.label) }));
+  trendChart.update();
+
+  const visibleDatasets = trendChart.data.datasets.filter(d => !d.hidden);
+  if(visibleDatasets.length > 0) {
+    const avgData = trendChart.data.labels.map((_, i) => {
+       let sum = 0, count = 0;
+       visibleDatasets.forEach(ds => {
+         if(ds.data[i] !== null) { sum += ds.data[i]; count++; }
+       });
+       return count > 0 ? Math.round(sum/count) : null;
+    });
+    updateMinMaxStats(avgData, trendChart.data.labels);
+  }
+}
+
+// ─── Region Cards (Includes ML Forecasts) ────────────────────────────────────
+function renderCards(stations) {
+  document.getElementById("regions").innerHTML = stations.map(s => {
+    const col = getColor(s.AQI);
+    const predCol = getColor(s.predictedAQI);
+    return `
+      <div class="content-panel hover:bg-[#2a2a35] transition-colors cursor-pointer relative overflow-hidden">
+        ${s.modelUsed === 'rf+sensor' ? `<div class="absolute top-0 right-0 bg-indigo-900/40 text-indigo-400 text-[8px] font-bold px-2 py-1 rounded-bl-lg">RF</div>` : ''}
+        <h3 class="font-bold text-white text-sm truncate mb-1 pr-4">${s.location}</h3>
+        <p class="text-[10px] text-gray-400 font-bold mb-3 uppercase tracking-wider">AQI (US)</p>
+        
+        <div class="flex items-end justify-between">
+          <p class="text-3xl font-black" style="color:${col}">${Math.round(s.AQI)}</p>
+          <div class="text-right">
+             <p class="text-[9px] text-gray-400 uppercase font-bold">3H Fcst</p>
+             <p class="text-sm font-bold" style="color:${predCol}">${s.predictedAQI ?? '—'}</p>
+          </div>
+        </div>
+        <div class="mt-3 pt-2 border-t border-white/5 flex justify-between text-[10px] font-bold text-gray-400 uppercase">
+          <span>PM2.5: <span class="text-white">${s.rawPM25 ?? s.pm25}</span></span>
+          <span>PM10: <span class="text-white">${s.rawPM10 ?? s.pm10 ?? '—'}</span></span>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+// ─── Main Logic & Boot ────────────────────────────────────────────────────────
+async function loadAQI() {
+  try {
+    const res  = await fetch("/api/aqi");
+    const data = await res.json();
+
+    if (!data.stations?.length) return;
+
+    // 1. Update Hero Card
+    const main = data.stations[0];
+    const aqiVal = Math.round(main.AQI);
+    const catColor = getColor(aqiVal);
+    const catText = getStatus(aqiVal);
+    
+    // Main numbers
+    document.getElementById("mainAQI").innerText = aqiVal;
+    document.getElementById("mainAQI").style.color = catColor;
+    
+    // Status Pill
+    const statusEl = document.getElementById("status");
+    statusEl.innerText = catText;
+    statusEl.style.color = catColor;
+    statusEl.style.borderColor = catColor + '50';
+    statusEl.style.backgroundColor = catColor + '15'; 
+    
+    // PM Values
+    document.getElementById("pm25-val").innerText = main.pm25;
+    document.getElementById("pm10-val").innerText = main.pm10 ?? main.rawPM10 ?? '—';
+    
+    // Weather
+    if(main.weather) {
+      document.getElementById("w-temp").innerText = main.weather.tempC + "°C";
+      document.getElementById("w-hum").innerText = main.weather.humidity + "%";
+      document.getElementById("w-wind").innerText = main.weather.windSpeed != null ? (main.weather.windSpeed * 3.6).toFixed(0) + " km/h" : '—';
+      document.getElementById("w-cond").innerText = main.weather.description ?? 'Haze';
+    }
+
+    // Process Average Forecasts for the city
+    const withPred3 = data.stations.filter(s => s.predictedAQI != null);
+    const withPred6 = data.stations.filter(s => s.predictedAQI6h != null);
+    const avg3 = withPred3.length ? Math.round(withPred3.reduce((a,s) => a + s.predictedAQI, 0) / withPred3.length) : null;
+    const avg6 = withPred6.length ? Math.round(withPred6.reduce((a,s) => a + s.predictedAQI6h, 0) / withPred6.length) : null;
+
+    // Apply Forecasts to UI
+    const pred3hEl = document.getElementById("pred3h");
+    const pred3hLbl = document.getElementById("pred3h-label");
+    pred3hEl.innerText = avg3 ?? "---";
+    pred3hEl.style.color = getColor(avg3);
+    pred3hLbl.innerText = avg3 ? getStatus(avg3) : "";
+    pred3hLbl.style.color = getColor(avg3);
+
+    const pred6hEl = document.getElementById("pred6h");
+    const pred6hLbl = document.getElementById("pred6h-label");
+    pred6hEl.innerText = avg6 ?? "---";
+    pred6hEl.style.color = getColor(avg6);
+    pred6hLbl.innerText = avg6 ? getStatus(avg6) : "";
+    pred6hLbl.style.color = getColor(avg6);
+    
+    // RF Status Pill
+    const isRF = main.modelUsed === "rf+sensor";
+    const rfPill = document.getElementById("rf-status-pill");
+    rfPill.innerText = isRF ? "🟢 LIVE" : "📡 Sensor Only";
+    rfPill.style.color = isRF ? "#818cf8" : "#9ca3af";
+    rfPill.style.borderColor = isRF ? "rgba(99,102,241,0.4)" : "rgba(255,255,255,0.1)";
+
+   // Gradient Scale Marker
+    // The labels create 6 even visual segments. We map the AQI to these segments.
+    let pct = 0;
+    const segment = 100 / 6; // 16.66% per segment
+
+    if (aqiVal <= 50) {
+      pct = (aqiVal / 50) * segment;
+    } else if (aqiVal <= 100) {
+      pct = segment + ((aqiVal - 50) / 50) * segment;
+    } else if (aqiVal <= 150) {
+      pct = segment * 2 + ((aqiVal - 100) / 50) * segment;
+    } else if (aqiVal <= 200) {
+      pct = segment * 3 + ((aqiVal - 150) / 50) * segment;
+    } else if (aqiVal <= 300) {
+      pct = segment * 4 + ((aqiVal - 200) / 100) * segment;
+    } else {
+      // Caps out smoothly near the end of the bar
+      pct = segment * 5 + (Math.min(aqiVal - 300, 200) / 200) * segment; 
+    }
+
+    document.getElementById("aqi-marker").style.left = pct + "%";
+
+    // Time
+    document.getElementById("updated").innerText = "Last Updated: " + new Date(main.lastUpdated).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour12: true });
+
+    // Route Advice
+    if(data.routes?.length > 0) {
+      const best = data.routes.find(r => r.type === "cleanest") || data.routes[0];
+      document.getElementById("best-route").innerHTML = `${best.path.join(" → ")} <br><span class="text-[10px] text-gray-400 font-normal">Avg AQI: <span style="color:${getColor(best.avgAQI)}">${best.avgAQI}</span></span>`;
+    }
+
+    // 2. Render sub-components
+    initMap();
+    updateMap(data.stations);
+    renderCards(data.stations);
+    updateChart(data.stations);
+
+  } catch(err) { console.error("Failed to load AQI:", err); }
+}
+
+// Boot sequence
+initChart();
+loadAQI().then(() => prefillChartFromHistory());
+setInterval(loadAQI, 300000); // Poll every 5 minutes
+</script>
+</body>
+</html>

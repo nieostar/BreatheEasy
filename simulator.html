@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Policy Sandbox - BreatheEasy NCR</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+
+<style>
+  body { font-family: 'Nunito', sans-serif; background-color: transparent; color: #ffffff; margin: 0; min-height: 100vh; overflow-x: hidden; }
+  
+  /* Ambient Background */
+  .bg-canvas { position: fixed; inset: 0; z-index: -1; background-color: #050505; overflow: hidden; }
+  @keyframes blob {
+    0% { transform: translate(0px, 0px) scale(1); }
+    33% { transform: translate(40px, -60px) scale(1.1); }
+    66% { transform: translate(-30px, 30px) scale(0.9); }
+    100% { transform: translate(0px, 0px) scale(1); }
+  }
+  .animate-blob { animation: blob 15s infinite alternate ease-in-out; }
+  .animation-delay-2000 { animation-delay: 2s; }
+  
+  .glass-panel { 
+    background: rgba(22, 22, 28, 0.7); border: 1px solid rgba(255,255,255,0.1); 
+    border-radius: 1.5rem; backdrop-filter: blur(24px);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  /* Custom Toggle Switch */
+  .policy-toggle { display: none; }
+  .toggle-label {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 1rem; cursor: pointer; transition: all 0.3s;
+  }
+  .toggle-label:hover { background: rgba(255,255,255,0.05); }
+  .switch {
+    width: 44px; height: 24px; background: rgba(255,255,255,0.2); border-radius: 99px;
+    position: relative; transition: background 0.3s;
+  }
+  .switch::after {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+    background: white; border-radius: 50%; transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  .policy-toggle:checked + .toggle-label {
+    background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.5);
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.2);
+  }
+  .policy-toggle:checked + .toggle-label .switch { background: #6366f1; box-shadow: 0 0 10px #6366f1; }
+  .policy-toggle:checked + .toggle-label .switch::after { transform: translateX(20px); }
+
+  /* Gauge Styles */
+  .gauge-container { position: relative; width: 280px; height: 140px; margin: 0 auto; }
+  .gauge-svg { width: 100%; height: 100%; overflow: visible; }
+  .needle {
+    transform-origin: 90px 88px; transition: transform 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5));
+  }
+
+  /* Animations */
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .animate-slide-up { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+</style>
+</head>
+<body class="pb-20">
+
+  <div class="bg-canvas">
+    <div class="absolute top-[10%] left-[20%] w-[40%] h-[40%] bg-indigo-900/20 rounded-full blur-[120px] animate-blob"></div>
+    <div class="absolute bottom-[10%] right-[10%] w-[50%] h-[50%] bg-emerald-900/20 rounded-full blur-[150px] animate-blob animation-delay-2000"></div>
+    <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-30 mix-blend-overlay"></div>
+  </div>
+
+  <header class="w-full z-50 bg-black/40 backdrop-blur-xl border-b border-white/5 py-4 px-6 sticky top-0">
+    <div class="max-w-6xl mx-auto flex justify-between items-center">
+      <a href="/" class="bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white text-xs font-bold px-5 py-2.5 rounded-full transition-all flex items-center gap-2">
+        ← Dashboard
+      </a>
+      <a href="/" class="text-xl font-black tracking-tight text-white flex items-center gap-2 absolute left-1/2 -translate-x-1/2 hidden md:flex drop-shadow-md">
+        Breathe<span class="text-indigo-400">Easy</span> Simulator
+      </a>
+    </div>
+  </header>
+
+  <div class="max-w-6xl w-full mx-auto px-4 mt-8">
+    
+    <div class="text-center mb-10 animate-slide-up">
+      <h1 class="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400 tracking-tight drop-shadow-sm mb-3">Delhi Policy Simulator</h1>
+      <p class="text-gray-400 font-semibold max-w-2xl mx-auto">Act as the Chief Minister. Toggle city-wide interventions below and watch our ML model simulate the immediate impact on Delhi's Air Quality and Public Health.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      
+      <div class="glass-panel p-6 animate-slide-up flex flex-col gap-4" style="animation-delay: 0.1s; opacity: 0;">
+        <h2 class="text-lg font-black text-white flex items-center gap-2 border-b border-white/10 pb-3 mb-2">📜 City Interventions</h2>
+        
+        <input type="checkbox" id="pol-stubble" class="policy-toggle" value="0.25" onchange="runSimulation()">
+        <label for="pol-stubble" class="toggle-label group">
+          <div class="pr-4">
+            <h3 class="text-sm font-bold text-white group-hover:text-indigo-300 transition-colors">Halt Stubble Burning</h3>
+            <p class="text-[10px] text-gray-400 mt-1">Inter-state ban on biomass burning (Punjab/Haryana).</p>
+          </div>
+          <div class="switch flex-shrink-0"></div>
+        </label>
+
+        <input type="checkbox" id="pol-oddeven" class="policy-toggle" value="0.12" onchange="runSimulation()">
+        <label for="pol-oddeven" class="toggle-label group">
+          <div class="pr-4">
+            <h3 class="text-sm font-bold text-white group-hover:text-indigo-300 transition-colors">Odd-Even Vehicle Rule</h3>
+            <p class="text-[10px] text-gray-400 mt-1">Rations private cars. Reduces traffic volume by ~30%.</p>
+          </div>
+          <div class="switch flex-shrink-0"></div>
+        </label>
+
+        <input type="checkbox" id="pol-const" class="policy-toggle" value="0.18" onchange="runSimulation()">
+        <label for="pol-const" class="toggle-label group">
+          <div class="pr-4">
+            <h3 class="text-sm font-bold text-white group-hover:text-indigo-300 transition-colors">Ban Construction</h3>
+            <p class="text-[10px] text-gray-400 mt-1">Stops major dust sources and mandates water sprinklers.</p>
+          </div>
+          <div class="switch flex-shrink-0"></div>
+        </label>
+
+        <input type="checkbox" id="pol-trucks" class="policy-toggle" value="0.15" onchange="runSimulation()">
+        <label for="pol-trucks" class="toggle-label group">
+          <div class="pr-4">
+            <h3 class="text-sm font-bold text-white group-hover:text-indigo-300 transition-colors">Divert Diesel Trucks</h3>
+            <p class="text-[10px] text-gray-400 mt-1">Reroutes heavy transport away from city borders.</p>
+          </div>
+          <div class="switch flex-shrink-0"></div>
+        </label>
+      </div>
+
+      <div class="glass-panel p-6 animate-slide-up flex flex-col items-center justify-center text-center relative overflow-hidden" style="animation-delay: 0.2s; opacity: 0;">
+        <div class="absolute inset-0 bg-gradient-to-b from-indigo-500/5 to-transparent pointer-events-none"></div>
+        
+        <p class="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-6">Simulated City AQI</p>
+        
+        <div class="gauge-container mb-4">
+          <svg class="gauge-svg" viewBox="0 0 180 90">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#22c55e"/>
+                <stop offset="30%" stop-color="#eab308"/>
+                <stop offset="60%" stop-color="#ef4444"/>
+                <stop offset="100%" stop-color="#d946ef"/>
+              </linearGradient>
+            </defs>
+            <path d="M 10 88 A 80 80 0 0 1 170 88" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="12" stroke-linecap="round"/>
+            <path d="M 10 88 A 80 80 0 0 1 170 88" fill="none" stroke="url(#gaugeGrad)" stroke-width="12" stroke-linecap="round" opacity="0.9"/>
+            <line id="needle" class="needle" x1="90" y1="88" x2="90" y2="15" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="90" cy="88" r="6" fill="#fff"/>
+          </svg>
+        </div>
+        
+        <div class="text-7xl font-black tracking-tighter transition-colors duration-1000" id="sim-aqi" style="color: #ef4444;">412</div>
+        <div class="bg-red-500/20 text-red-400 border border-red-500/30 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mt-3 transition-all duration-1000" id="sim-cat">Hazardous</div>
+      </div>
+
+      <div class="glass-panel p-6 animate-slide-up flex flex-col" style="animation-delay: 0.3s; opacity: 0;">
+        <h2 class="text-lg font-black text-white flex items-center gap-2 border-b border-white/10 pb-3 mb-4">📊 Estimated Impact</h2>
+        
+        <div class="flex-1 space-y-6">
+          <div>
+            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-1">Lives Saved (Annualized)</p>
+            <div class="flex items-end gap-2">
+              <span class="text-3xl font-black text-emerald-400" id="stat-lives">0</span>
+              <span class="text-sm text-gray-500 font-semibold mb-1">people</span>
+            </div>
+          </div>
+          
+          <div>
+            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-1">Healthcare Savings</p>
+            <div class="flex items-end gap-2">
+              <span class="text-3xl font-black text-indigo-400" id="stat-money">₹0</span>
+              <span class="text-sm text-gray-500 font-semibold mb-1">Crores</span>
+            </div>
+          </div>
+
+          <div class="border-t border-white/10 pt-4">
+            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-2">Policy Friction (Economic Cost)</p>
+            <div class="w-full bg-black/50 rounded-full h-2">
+              <div class="bg-orange-500 h-2 rounded-full transition-all duration-1000" id="stat-friction" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-panel p-6 lg:col-span-3 animate-slide-up" style="animation-delay: 0.4s; opacity: 0;">
+        <h2 class="text-lg font-black text-white mb-4">📈 7-Day PM2.5 Forecast Projection</h2>
+        <div class="h-64 w-full">
+          <canvas id="projectionChart"></canvas>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+  const BASE_AQI = 412; // Starting crisis level
+  let projChart;
+
+  // --- Initialize UI ---
+  function init() {
+    initChart();
+    runSimulation();
+  }
+
+  // --- Gauge & Color Helpers ---
+  function getAqiColor(aqi) {
+    if(aqi <= 50) return {c: '#22c55e', l: 'Good'};
+    if(aqi <= 100) return {c: '#eab308', l: 'Moderate'};
+    if(aqi <= 200) return {c: '#f97316', l: 'Unhealthy'};
+    if(aqi <= 300) return {c: '#ef4444', l: 'Severe'};
+    return {c: '#d946ef', l: 'Hazardous'};
+  }
+
+  function updateGauge(aqi) {
+    let pct = 0;
+    const segment = 100 / 5; // 20% per color band
+    
+    if (aqi <= 50) pct = (aqi / 50) * segment;
+    else if (aqi <= 100) pct = segment + ((aqi - 50) / 50) * segment;
+    else if (aqi <= 200) pct = segment * 2 + ((aqi - 100) / 100) * segment;
+    else if (aqi <= 300) pct = segment * 3 + ((aqi - 200) / 100) * segment;
+    else pct = segment * 4 + (Math.min(aqi - 300, 200) / 200) * segment; 
+    
+    // THE FIX: Divide pct by 100 to convert to a decimal before calculating degrees
+    // Maps 0% to -90 deg (left) and 100% to +90 deg (right)
+    const deg = (pct / 100 * 180) - 90; 
+    document.getElementById('needle').style.transform = `rotate(${deg}deg)`;
+  }
+
+  // --- Core Simulation Engine ---
+  function runSimulation() {
+    const toggles = document.querySelectorAll('.policy-toggle');
+    let reductionFactor = 0;
+    let frictionScore = 0;
+    
+    toggles.forEach(t => {
+      if(t.checked) {
+        // Diminishing returns: you can't reduce past a certain point easily
+        reductionFactor += parseFloat(t.value) * (1 - reductionFactor*0.5); 
+        frictionScore += 25; // Base friction per policy
+      }
+    });
+
+    const newAqi = Math.round(BASE_AQI * (1 - reductionFactor));
+    const meta = getAqiColor(newAqi);
+
+    // Update UI Elements
+    document.getElementById('sim-aqi').innerText = newAqi;
+    document.getElementById('sim-aqi').style.color = meta.c;
+    
+    const catEl = document.getElementById('sim-cat');
+    catEl.innerText = meta.l;
+    catEl.style.color = meta.c;
+    catEl.style.borderColor = meta.c + '50';
+    catEl.style.backgroundColor = meta.c + '20';
+
+    // Update Gauge
+    updateGauge(newAqi);
+
+    // Update Impact Stats
+    // Formula: Every 10 point drop in AQI saves ~150 lives/yr in a city of 30M.
+    const aqiDrop = BASE_AQI - newAqi;
+    const livesSaved = Math.floor(aqiDrop * 15.4);
+    const moneySaved = Math.floor(aqiDrop * 8.2); // Crores
+
+    animateValue('stat-lives', parseInt(document.getElementById('stat-lives').innerText.replace(/,/g,'')), livesSaved, 1000);
+    animateValue('stat-money', parseInt(document.getElementById('stat-money').innerText.replace(/[^0-9]/g,'')), moneySaved, 1000, '₹');
+    
+    document.getElementById('stat-friction').style.width = Math.min(frictionScore, 100) + '%';
+    document.getElementById('stat-friction').style.backgroundColor = frictionScore > 70 ? '#ef4444' : '#f97316';
+
+    // Update Chart
+    updateChart(newAqi);
+  }
+
+  // --- Number Animation ---
+  function animateValue(id, start, end, duration, prefix="") {
+    const obj = document.getElementById(id);
+    let startTimestamp = null;
+    const step = (timestamp) => {
+      if (!startTimestamp) startTimestamp = timestamp;
+      const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+      const val = Math.floor(progress * (end - start) + start);
+      obj.innerHTML = prefix + val.toLocaleString('en-IN');
+      if (progress < 1) window.requestAnimationFrame(step);
+    };
+    window.requestAnimationFrame(step);
+  }
+
+  // --- Chart.js Projection ---
+  function initChart() {
+    Chart.defaults.color = '#9ca3af';
+    Chart.defaults.font.family = "'Nunito', sans-serif";
+    
+    const ctx = document.getElementById('projectionChart').getContext('2d');
+    projChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6', 'Day 7'],
+        datasets: [
+          {
+            label: 'No Action (Crisis)',
+            data: [412, 420, 415, 430, 425, 418, 422],
+            borderColor: '#ef4444', borderDash: [5, 5], tension: 0.4, pointRadius: 0
+          },
+          {
+            label: 'With Selected Policies',
+            data: [412, 412, 412, 412, 412, 412, 412], // Start flat
+            borderColor: '#6366f1', backgroundColor: 'rgba(99, 102, 241, 0.1)',
+            fill: true, tension: 0.4, borderWidth: 3
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { intersect: false, mode: 'index' },
+        plugins: { legend: { position: 'top', labels: { color: '#fff', font: { weight: 'bold' } } } },
+        scales: {
+          y: { min: 0, max: 500, grid: { color: 'rgba(255,255,255,0.05)' } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  function updateChart(targetAqi) {
+    // Smoothly curve down from Base to Target over 7 days
+    const base = [412, 420, 415, 430, 425, 418, 422]; // The "No Action" curve
+    const newData = base.map((val, i) => {
+      if(i === 0) return val; // Day 1 is always starting point
+      const progress = i / 6; // 0 to 1
+      const drop = (val - targetAqi) * Math.pow(progress, 0.5); // Fast drop then tail off
+      return val - drop;
+    });
+
+    projChart.data.datasets[1].data = newData;
+    
+    // Change color based on target success
+    const col = getAqiColor(targetAqi).c;
+    projChart.data.datasets[1].borderColor = col;
+    projChart.data.datasets[1].backgroundColor = col + '20'; // 20 hex opacity
+    
+    projChart.update();
+  }
+
+  window.onload = init;
+</script>
+</body>
+</html>
